@@ -1,5 +1,19 @@
 # Deployment and operations
 
+## Public demo on Render
+
+The [hosted workspace](https://contractiq-himesh.onrender.com) runs the root Dockerfile as a single free web service in Singapore. FastAPI serves the React build and API on one origin. The image includes the MiniLM weights and six sample PDFs. At runtime the model reads its local cache. No external model key is required.
+
+The demo sets `PUBLIC_DEMO=1` and `SECURE_COOKIE=1`. With SQLite and no bucket, this selects guest-only sessions with a fresh signing key on each process start. Accounts are disabled. The indexer runs one job at a time. Each workspace holds ten versions including the six examples. Each upload is limited to 3 MiB, 20 pages, three OCR pages and 200 passages. Keep all uploads fictional.
+
+The service has no persistent disk. Render can spin it down after 15 minutes of inactivity. The next visit can take a minute to start and will show a fresh workspace. Export reviews as Markdown before leaving. See [Render's free service limits](https://render.com/docs/free).
+
+Deployments are manual. Select the tested commit on the main branch and check `/api/health`, then ask a question and open the cited page. The public service uses SQLite. The PostgreSQL, Redis and Celery configuration below is for local or private installations.
+
+## Optional generated answers
+
+For a private installation, copy `.env.example` to `.env` and supply `OPENAI_API_KEY` on the web server. Leave `PUBLIC_DEMO` unset. Restart, then enable generation in **Account → Answer settings**. Each enabled request sends the question, titles, headings, retrieved excerpts and opaque source identifiers to the configured OpenAI model. API charges may apply. If the response fails validation, the app shows excerpts with a warning.
+
 ## Local
 
 The release ZIP has prebuilt browser assets, Git history and source. The same-origin FastAPI app serves the SPA from `frontend/dist` if it exists at startup. Rebuild with `cd frontend && npm ci && npm run build` after changing the client and restart FastAPI. For development use one Uvicorn process with a local data directory. SQLite and uploaded files stay in `data/`. Removing browser cookies does not delete server data.

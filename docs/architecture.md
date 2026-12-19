@@ -1,5 +1,7 @@
 # Requirements and system design
 
+The [public demo](deployment.md#public-demo-on-render) uses the single-process path with temporary storage and smaller uploads. The requirements below describe the self-hosted application.
+
 ## Who the application serves
 
 A reviewer needs to answer a question about an agreement and show where the text appears. The reviewer may also compare two vendors or check how wording changed between versions. Each workspace has one owner. Shared team workspaces, electronic signatures, legal opinions and automatic contract approval are outside this release.
