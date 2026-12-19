@@ -1,0 +1,181 @@
+"""End-to-end Chromium checks or a short recorded walkthrough using only fixtures."""
+
+import argparse
+import io
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+from reportlab.pdfgen import canvas
+
+ROOT = Path(__file__).resolve().parents[1]
+SIZE = {"width": 1360, "height": 840}
+
+
+def run(page, recording):
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def pause(ms=1300):
+        if recording:
+            page.wait_for_timeout(ms)
+
+    def button(text):
+        return page.get_by_role("button", name=text, exact=True)
+
+    page.set_default_timeout(14000)
+    expect(page.locator(".record")).to_have_count(6, timeout=90000)
+    pause(2000)
+    page.locator(".doc-title").first.click()
+    pause()
+    q = page.get_by_label("Question", exact=True)
+    q.press_sequentially("How much notice is required to terminate?", delay=58 if recording else 0)
+    pause(600)
+    button("Ask question").click()
+    expect(page.locator(".evidence").first).to_contain_text("30 days")
+    expect(page.locator(".marker")).to_be_visible()
+    expect(page.locator(".pdf-bar")).to_contain_text("3 / 3")
+    pause(2600)
+    button("Overview").click()
+    expect(page.locator(".evidence").first).to_be_visible()
+    pause(900)
+    page.locator(".evidence").filter(has_text="Payment terms").first.click()
+    expect(page.locator(".pdf-bar")).to_contain_text("1 / 3")
+    pause(2200)
+    page.locator("nav button").nth(1).click()
+    page.locator(".choices select").last.select_option(index=2)
+    pause(900)
+    page.locator(".choices button").click()
+    expect(page.locator("article")).to_have_count(9)
+    pause(2400)
+    page.mouse.move(730, 660)
+    for _ in range(22):
+        page.mouse.wheel(0, 15)
+        if recording:
+            page.wait_for_timeout(28)
+    pause(1800)
+    page.locator("article").nth(1).locator(".evidence").last.click()
+    expect(page.locator(".marker")).to_be_visible()
+    expect(page.locator(".evidence")).to_contain_text("60 days")
+    pause(2300)
+    page.locator("nav button").last.click()
+    expect(page.locator(".history-item")).to_have_count(2)
+    pause(1600)
+    page.locator(".history-item").last.click()
+    expect(page.locator(".evidence").first).to_be_visible()
+    with page.expect_download() as item:
+        page.get_by_title("Export answer").click()
+    assert "30 days" in item.value.path().read_text()
+    pause()
+    page.locator(".logo").click()
+    pause(1900)
+    if not recording:
+        page.get_by_label("Search contracts", exact=True).fill("Northstar")
+        expect(page.locator(".record")).to_have_count(1)
+        button("Clear search").click()
+        page.locator(".actions .primary").click()
+        data = io.BytesIO()
+        c = canvas.Canvas(data)
+        c.drawString(40, 700, "4.2   Payment terms")
+        c.drawString(40, 650, "The invoice is payable in 19 days.")
+        c.save()
+        page.locator("input[type=file]").set_input_files(
+            {
+                "name": "Studio services.pdf",
+                "mimeType": "application/pdf",
+                "buffer": data.getvalue(),
+            }
+        )
+        page.locator("input[name=party]").fill("QA Partner")
+        button("Upload PDF").click()
+        expect(page.locator(".record").first).to_contain_text("Indexed", timeout=20000)
+        page.locator(".doc-title").first.click()
+        page.locator(".suggest").nth(1).click()
+        expect(page.locator(".evidence").first).to_contain_text("19 days")
+        page.locator(".logo").click()
+        page.locator(".more button").first.click()
+        button("Delete version").click()
+        page.locator("dialog .red").click()
+        expect(page.locator(".record")).to_have_count(6)
+        for w in (320, 390, 768, 1024):
+            page.set_viewport_size({"width": w, "height": 844})
+            assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth"), w
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.locator(".pills button").first.click()
+        page.locator(".evidence").first.click()
+        expect(page.locator(".marker")).to_be_visible()
+        button("Answers").click()
+        expect(page.locator("aside")).to_be_visible()
+    assert not errors, errors
+    print("Browser flow passed.")
+
+
+def main(video):
+    with tempfile.TemporaryDirectory() as tmp:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        addr = f"http://127.0.0.1:{port}"
+        env = {
+            **os.environ,
+            "DATA_DIR": tmp,
+            "DATABASE_URL": "sqlite:///" + (Path(tmp) / "web.sqlite3").as_posix(),
+            "REDIS_URL": "",
+            "S3_BUCKET": "",
+            "SECURE_COOKIE": "0",
+            "OPENAI_API_KEY": "",
+            "JWT_SECRET": "browser-test-use-only-disposable-key",
+        }
+        server = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "uvicorn",
+                "backend.main:app",
+                "--port",
+                str(port),
+                "--log-level",
+                "warning",
+            ],
+            env=env,
+            cwd=ROOT,
+        )
+        try:
+            for _ in range(100):
+                try:
+                    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                        addr + "/api/health", timeout=1
+                    ):
+                        break
+                except OSError:
+                    time.sleep(0.1)
+            with sync_playwright() as tool:
+                browser = tool.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"))
+                context = browser.new_context(
+                    viewport=SIZE,
+                    record_video_dir=tmp if video else None,
+                    record_video_size=SIZE if video else None,
+                    reduced_motion="no-preference" if video else "reduce",
+                )
+                page = context.new_page()
+                page.goto(addr)
+                run(page, video)
+                context.close()
+                if video:
+                    page.video.save_as(video)
+                browser.close()
+        finally:
+            server.terminate()
+            server.wait(timeout=15)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--record", help="Write a WebM recording to the specified path")
+    main(parser.parse_args().record)

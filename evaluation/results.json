@@ -1,0 +1,118 @@
+{
+  "encoder": "minilm",
+  "database": "sqlite",
+  "templates": 20,
+  "documents": 6,
+  "results": {
+    "vector": {
+      "answerable": 90,
+      "top1": 77,
+      "top5": 82,
+      "median_ms": 6.09,
+      "p95_ms": 8.12,
+      "top1_errors": [
+        [
+          1,
+          "Who are the contracting parties?",
+          "3.4",
+          "1.1"
+        ],
+        [
+          4,
+          "Who are the contracting parties?",
+          "3.4",
+          "1.1"
+        ],
+        [
+          5,
+          "Who are the contracting parties?",
+          "",
+          "1.1"
+        ],
+        [
+          3,
+          "What are the payment terms?",
+          "",
+          "1.4"
+        ],
+        [
+          2,
+          "What is the invoice deadline?",
+          "3.2",
+          "1.4"
+        ],
+        [
+          3,
+          "What is the invoice deadline?",
+          "3.2",
+          "1.4"
+        ],
+        [
+          4,
+          "What is the invoice deadline?",
+          "3.2",
+          "1.4"
+        ],
+        [
+          1,
+          "What does section 2.4 say?",
+          "1.2",
+          "2.4"
+        ],
+        [
+          2,
+          "What does section 2.4 say?",
+          "1.2",
+          "2.4"
+        ],
+        [
+          3,
+          "What does section 2.4 say?",
+          "1.2",
+          "2.4"
+        ],
+        [
+          4,
+          "What does section 2.4 say?",
+          "1.2",
+          "2.4"
+        ],
+        [
+          5,
+          "What does section 2.4 say?",
+          "1.2",
+          "2.4"
+        ],
+        [
+          6,
+          "What does section 2.4 say?",
+          "1.2",
+          "2.4"
+        ]
+      ]
+    },
+    "hybrid": {
+      "answerable": 90,
+      "top1": 90,
+      "top5": 90,
+      "median_ms": 6.02,
+      "p95_ms": 8.03,
+      "top1_errors": []
+    },
+    "rerank": {
+      "answerable": 90,
+      "top1": 90,
+      "top5": 90,
+      "median_ms": 6.03,
+      "p95_ms": 7.86,
+      "top1_errors": []
+    },
+    "extracts": {
+      "expected_clause_returned": 90,
+      "absent_rejected": 30,
+      "absent_count": 30,
+      "false_hits": [],
+      "missing": []
+    }
+  }
+}

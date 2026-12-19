@@ -1,0 +1,68 @@
+name: contractiq
+x-app: &app
+  image: contractiq:local
+  build: .
+  restart: unless-stopped
+  volumes:
+    - files:/app/data
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+x-shared: &shared
+  DATABASE_URL: postgresql://contractiq:${POSTGRES_PASSWORD:-demo-internal}@db:5432/contractiq
+  REDIS_URL: redis://redis:6379/0
+  EMBEDDER: ${EMBEDDER:-minilm}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+services:
+  web:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      <<: *shared
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      JWT_SECRET: ${JWT_SECRET:-}
+      SECURE_COOKIE: ${SECURE_COOKIE:-0}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  worker:
+    <<: *app
+    environment: *shared
+    command: ["celery","-A","backend.jobs:celery","worker","--pool=solo","--loglevel=INFO"]
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: contractiq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demo-internal}
+      POSTGRES_DB: contractiq
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U contractiq -d contractiq"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server","--appendonly","yes"]
+    volumes: ["broker:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+volumes:
+  files:
+  database:
+  broker:
+

@@ -1,0 +1,99 @@
+{
+  "encoder": "minilm",
+  "passed": 10,
+  "n": 12,
+  "cases": [
+    {
+      "question": "How soon are invoices due?",
+      "expected": "8.1",
+      "returned": [
+        "8.1"
+      ],
+      "passed": true
+    },
+    {
+      "question": "Which side can cancel the engagement?",
+      "expected": "8.2",
+      "returned": [
+        "8.2"
+      ],
+      "passed": true
+    },
+    {
+      "question": "Is an extension automatic?",
+      "expected": "8.3",
+      "returned": [
+        "8.3"
+      ],
+      "passed": true
+    },
+    {
+      "question": "For how long must pricing stay secret?",
+      "expected": "8.4",
+      "returned": [
+        "8.4"
+      ],
+      "passed": true
+    },
+    {
+      "question": "In what city will arbitration happen?",
+      "expected": "8.5",
+      "returned": [
+        "8.5"
+      ],
+      "passed": true
+    },
+    {
+      "question": "Who gets the sketches?",
+      "expected": "8.6",
+      "returned": [
+        "8.6"
+      ],
+      "passed": true
+    },
+    {
+      "question": "What insurance cover is required?",
+      "expected": "8.7",
+      "returned": [
+        "8.7"
+      ],
+      "passed": true
+    },
+    {
+      "question": "When are files destroyed?",
+      "expected": "8.8",
+      "returned": [
+        "8.8"
+      ],
+      "passed": true
+    },
+    {
+      "question": "Is a refund issued for rejected work?",
+      "expected": null,
+      "returned": [],
+      "passed": true
+    },
+    {
+      "question": "May the artist work with competitors?",
+      "expected": null,
+      "returned": [
+        "8.6"
+      ],
+      "passed": false
+    },
+    {
+      "question": "What tax rate applies to invoices?",
+      "expected": null,
+      "returned": [
+        "8.1"
+      ],
+      "passed": false
+    },
+    {
+      "question": "Which currency applies to the travel allowance?",
+      "expected": null,
+      "returned": [],
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "file": "example-1.pdf",
+    "title": "Master Services Agreement",
+    "party": "Northstar Labs",
+    "start": "2026-02-01",
+    "expiry": "2028-01-31"
+  },
+  {
+    "file": "example-2.pdf",
+    "title": "Mutual Non-Disclosure Agreement",
+    "party": "Forma Studio",
+    "start": "2026-01-14",
+    "expiry": "2027-01-13"
+  },
+  {
+    "file": "example-3.pdf",
+    "title": "Software License Agreement",
+    "party": "Orbit Systems",
+    "start": "2025-07-01",
+    "expiry": "2027-06-30"
+  },
+  {
+    "file": "example-4.pdf",
+    "title": "Data Processing Addendum",
+    "party": "Layers Cloud",
+    "start": "2026-04-01",
+    "expiry": "2028-03-31"
+  },
+  {
+    "file": "example-5.pdf",
+    "title": "Consulting Agreement",
+    "party": "Apex Advisory",
+    "start": "2025-01-01",
+    "expiry": "2026-06-30"
+  },
+  {
+    "file": "example-6.pdf",
+    "title": "Commercial Lease Agreement",
+    "party": "Haven Properties",
+    "start": "2026-03-01",
+    "expiry": "2029-02-28"
+  }
+]
