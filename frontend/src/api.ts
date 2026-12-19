@@ -40,6 +40,8 @@ export type User = {
   name: string;
   email: string | null;
   ai: boolean;
+  demo: boolean;
+  limits: { mb: number; pages: number; scans: number; versions: number };
   encoder: string;
 };
 export type Comparison = {

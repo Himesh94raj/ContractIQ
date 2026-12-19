@@ -18,6 +18,7 @@ COPY samples/ samples/
 COPY --from=web /web/dist/ frontend/dist/
 USER appuser
 RUN python -c "from backend.search import embed; assert len(embed(['contract test'])[0]) == 384"
+ENV HF_HUB_OFFLINE=1
 EXPOSE 8000
 CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
 

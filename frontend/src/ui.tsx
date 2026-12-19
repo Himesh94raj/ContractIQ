@@ -69,10 +69,12 @@ export function Modal({
 }
 
 export function DropForm({
+  user,
   mode,
   doc,
   saved,
 }: {
+  user: User;
   mode: string;
   doc?: Doc;
   saved: () => void;
@@ -81,6 +83,7 @@ export function DropForm({
     [busy, setBusy] = useState(false),
     [err, setErr] = useState(""),
     [over, setOver] = useState(false);
+  const { mb, pages, scans, versions } = user.limits;
   const edit = mode === "edit";
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -91,8 +94,8 @@ export function DropForm({
       if (edit)
         await api("contracts/" + doc!.id, Object.fromEntries(form), "PATCH");
       else {
-        if (!f || f.size > 20 * 1024 * 1024)
-          throw new Error("Select a PDF up to 20 MB.");
+        if (!f || f.size > mb * 1024 * 1024)
+          throw new Error(`Select a PDF up to ${mb} MB.`);
         form.set("file", f);
         if (doc) form.set("previous", doc.id);
         await api("contracts", form);
@@ -124,6 +127,13 @@ export function DropForm({
               available.
             </p>
           )}
+          {user.demo && (
+            <p>
+              Use fictional documents only. This demo stores your files and
+              questions on a server. Delete uploads from the document menu when
+              finished.
+            </p>
+          )}
           <label
             className={"drop " + (over ? "over" : "")}
             onDragOver={(e) => {
@@ -148,9 +158,14 @@ export function DropForm({
             <small>
               {f
                 ? (f.size / 1024).toFixed(1) + " KB · Click to change"
-                : "Up to 20 MB · 150 pages or 25 scanned pages"}
+                : `${mb} MB · ${pages} pages · up to ${scans} scanned`}
             </small>
           </label>
+          {user.demo && (
+            <small>
+              Each workspace holds {versions} versions including samples.
+            </small>
+          )}
         </>
       )}
       <label>

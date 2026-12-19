@@ -34,6 +34,7 @@ from .db import (
     setup,
     uid,
 )
+from .limits import DEMO, MAX_MB, MAX_PAGES, MAX_SCANS, MAX_VERSIONS
 from .search import ENCODER, retrieve
 
 SECURE = os.getenv("SECURE_COOKIE") == "1"
@@ -70,7 +71,10 @@ async def protection(request, call_next):
     if path.startswith("/api/") and request.method not in ("GET", "HEAD"):
         if request.headers.get("X-ContractIQ") != "1":
             return Response("Missing request header", 403)
-        if int(request.headers.get("content-length") or 0) > 21 * 1024**2:
+        length = request.headers.get("content-length", "0")
+        if not length.isdecimal() or len(length) > 12:
+            return Response("Invalid body length", 400)
+        if int(length) > (MAX_MB + 1) * 1024**2:
             return Response("PDF too large", 413)
         now_s = time.monotonic()
         group = (
@@ -154,7 +158,9 @@ def profile(u):
     return dict(
         name=u.name,
         email=u.email,
-        ai=bool(os.getenv("OPENAI_API_KEY")),
+        ai=bool(os.getenv("OPENAI_API_KEY")) and not DEMO,
+        demo=DEMO,
+        limits=dict(mb=MAX_MB, pages=MAX_PAGES, scans=MAX_SCANS, versions=MAX_VERSIONS),
         encoder=ENCODER,
     )
 
@@ -281,16 +287,19 @@ def upload(
     previous: str = Form(""),
 ):
     old = owned(db, u, previous, True) if previous else None
-    raw = file.file.read(20 * 1024**2 + 1)
-    if len(raw) > 20 * 1024**2:
-        raise HTTPException(413, "Choose a file under 20 MB.")
+    raw = file.file.read(MAX_MB * 1024**2 + 1)
+    if len(raw) > MAX_MB * 1024**2:
+        raise HTTPException(413, f"Choose a file up to {MAX_MB} MB.")
     if not raw.startswith(b"%PDF-"):
         raise HTTPException(415, "Only PDF documents are supported.")
     checksum = hashlib.sha256(raw).hexdigest()
     if db.scalar(select(Contract).where(Contract.owner == u.id, Contract.checksum == checksum)):
         raise HTTPException(409, "This PDF is already in your workspace.")
-    if db.scalar(select(func.count()).select_from(Contract).filter_by(owner=u.id)) >= 60:
-        raise HTTPException(409, "This workspace holds up to 60 PDF versions.")
+    if db.scalar(select(func.count()).select_from(Contract).filter_by(owner=u.id)) >= MAX_VERSIONS:
+        raise HTTPException(
+            409,
+            f"This workspace holds up to {MAX_VERSIONS} PDF versions. Delete a version to add another.",
+        )
     key = uid()
     name = (file.filename or "Contract.pdf").replace("\\", "/").split("/")[-1][:150]
     d = Contract(
@@ -310,7 +319,10 @@ def upload(
         d.version = 1 + db.scalar(
             select(func.max(Contract.version)).filter_by(family=old.family, owner=u.id)
         )
-    storage.put(key, raw)
+    try:
+        storage.put(key, raw)
+    except Exception:
+        raise HTTPException(503, "File storage is unavailable. Try again later.") from None
     db.add(d)
     try:
         db.commit()
@@ -396,7 +408,7 @@ def ask(body: Question, db: DB, u: Auth):
         raise HTTPException(422, "Enter a question.")
     if body.summary and len(docs) != 1:
         raise HTTPException(422, "Select one PDF for an overview.")
-    if body.ai and not os.getenv("OPENAI_API_KEY"):
+    if body.ai and (DEMO or not os.getenv("OPENAI_API_KEY")):
         raise HTTPException(409, "AI synthesis is disabled.")
     data = respond(db, u.id, docs, q, body.ai, body.summary)
     data["ids"] = [d.id for d in docs]

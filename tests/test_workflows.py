@@ -144,6 +144,7 @@ def test_cited_answer(client, docs):
 
 def test_model_guard(client, docs, monkeypatch):
     assert ask(client, docs[0], ai=True).status_code == 409
+    monkeypatch.setattr("backend.main.DEMO", False)  # Optional self-hosted mode.
     monkeypatch.setenv("OPENAI_API_KEY", "test")
 
     def broken(*args):
@@ -213,7 +214,35 @@ def test_structured_response(client, docs, monkeypatch):
         )
         return SimpleNamespace(output_parsed=answer.Synthesis(assertions=[match]))
 
+    monkeypatch.setattr("backend.main.DEMO", False)  # Optional self-hosted mode.
     monkeypatch.setenv("OPENAI_API_KEY", "mock-only")
     monkeypatch.setattr(Responses, "parse", mock_parse)
     payload = ask(client, docs[0], ai=True).json()
     assert payload["mode"] == "AI answer" and payload["sources"][0]["clause"] == "1.4"
+
+
+def test_demo_disables_external_calls_and_limits_uploads(client, docs, monkeypatch):
+    from backend import main
+
+    monkeypatch.setattr(main, "DEMO", True)
+    monkeypatch.setattr(main, "MAX_MB", 3)
+    monkeypatch.setattr(main, "MAX_VERSIONS", 6)
+    monkeypatch.setenv("OPENAI_API_KEY", "unused-for-test")
+    profile = client.post("/api/auth/session").json()
+    assert profile["demo"] and not profile["ai"]
+    assert profile["limits"]["mb"] == 3
+    assert ask(client, docs[0], ai=True).status_code == 409
+    assert upload(client, b"%PDF-" + bytes(3 * 1024**2)).status_code == 413
+    assert upload(client, make_pdf("Invoices are due immediately.")).status_code == 409
+
+
+def test_storage_failure_does_not_create_a_contract(client, docs, monkeypatch):
+    from backend import storage
+
+    def unavailable(*_):
+        raise OSError("private storage diagnostic")
+
+    monkeypatch.setattr(storage, "put", unavailable)
+    response = upload(client, make_pdf("A stored file should be accessible."))
+    assert response.status_code == 503 and "diagnostic" not in response.text
+    assert client.get("/api/contracts").json() == docs

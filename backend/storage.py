@@ -11,8 +11,20 @@ BUCKET = os.getenv("S3_BUCKET")
 @lru_cache
 def client():
     import boto3
+    from botocore.config import Config
 
-    return boto3.client("s3", endpoint_url=os.getenv("S3_ENDPOINT") or None)
+    endpoint = os.getenv("S3_ENDPOINT")
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint or None,
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path" if endpoint else "auto"},
+            connect_timeout=5,
+            read_timeout=15,
+            retries={"max_attempts": 2},
+        ),
+    )
 
 
 def put(key, content):

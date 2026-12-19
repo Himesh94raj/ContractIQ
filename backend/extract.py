@@ -8,6 +8,8 @@ from threading import Lock
 
 import pymupdf as fitz
 
+from .limits import MAX_CHUNKS, MAX_PAGES, MAX_SCANS
+
 PDF_LOCK = Lock()  # MuPDF must not be used by concurrent threads.
 HEAD = re.compile(
     r"^(?:(?:article|clause|section)\s+)?(\d{1,3}(?:\.\d{1,3}){0,4})[.):]?\s+(.+)", re.IGNORECASE
@@ -54,8 +56,8 @@ def extract(pdf):
             with fitz.open(stream=pdf, filetype="pdf") as document:
                 if document.needs_pass:
                     raise ValueError("Unlock this PDF before uploading.")
-                if not 1 <= len(document) <= 150:
-                    raise ValueError("Choose a PDF between 1 and 150 pages.")
+                if not 1 <= len(document) <= MAX_PAGES:
+                    raise ValueError(f"Choose a PDF between 1 and {MAX_PAGES} pages.")
                 result = []
                 scans = 0
                 last_heading = last_clause = ""
@@ -83,9 +85,9 @@ def extract(pdf):
                         page.get_images() or page.get_drawings()
                     ):
                         scans += 1
-                        if scans > 25:
+                        if scans > MAX_SCANS:
                             raise ValueError(
-                                "Split scanned PDFs into files of up to 25 scanned pages."
+                                f"Split scanned PDFs into files of up to {MAX_SCANS} scanned pages."
                             )
                         raw = ocr(page)
                         if not raw:
@@ -154,7 +156,7 @@ def extract(pdf):
                         if not clause and len(" ".join(buf)) > 130:
                             flush()
                     flush()
-                    if len(result) > 2200:
+                    if len(result) > MAX_CHUNKS:
                         raise ValueError("Too much text in one file. Split the PDF into sections.")
                 if not result:
                     raise ValueError("This PDF has no readable text.")

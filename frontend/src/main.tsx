@@ -756,6 +756,7 @@ function App() {
         <Modal title={titles[modal]} close={() => setModal("")}>
           {["upload", "version", "edit"].includes(modal) && (
             <DropForm
+              user={user}
               mode={modal}
               doc={target}
               saved={() => {
@@ -798,6 +799,13 @@ function App() {
                 <b>History</b> keeps the latest 60 results visible. Deleting a
                 version removes associated answers.
               </p>
+              <a
+                href="https://github.com/Himesh94raj/ContractIQ"
+                target="_blank"
+                rel="noreferrer"
+              >
+                View source on GitHub
+              </a>
               <button className="secondary" onClick={() => action("settings")}>
                 <Settings2 />
                 Answer settings
