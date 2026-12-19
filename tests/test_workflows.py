@@ -48,7 +48,8 @@ def test_csrf_and_auth(client):
         assert other.post("/api/auth/session").status_code == 403
 
 
-def test_registration_rotation_and_login(client, docs):
+def test_registration_rotation_and_login(client, docs, monkeypatch):
+    monkeypatch.setattr("backend.main.TEMPORARY", False)
     credentials = {"email": secrets.token_hex(7) + "@test.example", "password": "testing-92833"}
     assert client.post("/api/auth/register", json=credentials).status_code == 200
     token = client.cookies.get("ciq")
@@ -246,3 +247,13 @@ def test_storage_failure_does_not_create_a_contract(client, docs, monkeypatch):
     response = upload(client, make_pdf("A stored file should be accessible."))
     assert response.status_code == 503 and "diagnostic" not in response.text
     assert client.get("/api/contracts").json() == docs
+
+
+def test_temporary_guest_only(client, monkeypatch):
+    monkeypatch.setattr("backend.main.TEMPORARY", True)
+    profile = client.post("/api/auth/session").json()
+    assert profile["temporary"]
+    credentials = {"email": "test@example.com", "password": "temporary-only"}
+    for path in ("register", "login"):
+        assert client.post("/api/auth/" + path, json=credentials).status_code == 403
+    assert len(client.get("/api/contracts").json()) == 6

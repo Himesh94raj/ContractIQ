@@ -41,6 +41,7 @@ export type User = {
   email: string | null;
   ai: boolean;
   demo: boolean;
+  temporary: boolean;
   limits: { mb: number; pages: number; scans: number; versions: number };
   encoder: string;
 };

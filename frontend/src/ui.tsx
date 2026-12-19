@@ -129,9 +129,10 @@ export function DropForm({
           )}
           {user.demo && (
             <p>
-              Use fictional documents only. This demo stores your files and
-              questions on a server. Delete uploads from the document menu when
-              finished.
+              Use fictional documents only.{" "}
+              {user.temporary
+                ? "Uploads and history reset when the demo server sleeps or restarts."
+                : "This demo stores your files and questions on a server. Delete uploads from the document menu when finished."}
             </p>
           )}
           <label

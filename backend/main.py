@@ -38,7 +38,8 @@ from .limits import DEMO, MAX_MB, MAX_PAGES, MAX_SCANS, MAX_VERSIONS
 from .search import ENCODER, retrieve
 
 SECURE = os.getenv("SECURE_COOKIE") == "1"
-SECRET = os.getenv("JWT_SECRET")
+TEMPORARY = DEMO and not PG and not storage.BUCKET
+SECRET = secrets.token_urlsafe(48) if TEMPORARY else os.getenv("JWT_SECRET")
 if not SECRET:
     if SECURE:
         raise RuntimeError("Set JWT_SECRET for HTTPS deployments.")
@@ -160,6 +161,7 @@ def profile(u):
         email=u.email,
         ai=bool(os.getenv("OPENAI_API_KEY")) and not DEMO,
         demo=DEMO,
+        temporary=TEMPORARY,
         limits=dict(mb=MAX_MB, pages=MAX_PAGES, scans=MAX_SCANS, versions=MAX_VERSIONS),
         encoder=ENCODER,
     )
@@ -196,6 +198,8 @@ class Credentials(BaseModel):
 
 @app.post("/api/auth/register")
 def register(body: Credentials, resp: Response, u: Auth, db: DB):
+    if TEMPORARY:
+        raise HTTPException(403, "The temporary demo uses guest sessions only.")
     if u.email:
         raise HTTPException(409, "Already signed in.")
     salt = secrets.token_hex(16)
@@ -212,6 +216,8 @@ def register(body: Credentials, resp: Response, u: Auth, db: DB):
 
 @app.post("/api/auth/login")
 def login(body: Credentials, resp: Response, db: DB):
+    if TEMPORARY:
+        raise HTTPException(403, "The temporary demo uses guest sessions only.")
     u = db.scalar(select(User).where(User.email == body.email.lower()))
     salt, digest = u.password.split(":") if u else ("0" * 32, "")
     if not hmac.compare_digest(password(body.password, salt), digest):

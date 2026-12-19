@@ -372,13 +372,26 @@ function App() {
                 <div className="pop account">
                   <div>
                     <strong>{user.name}</strong>
-                    <small>{user.email || "Guest workspace"}</small>
+                    <small>
+                      {user.temporary
+                        ? "Temporary demo"
+                        : user.email || "Guest workspace"}
+                    </small>
                   </div>
                   <button onClick={() => action("settings")}>
                     <Settings2 />
                     Answer settings
                   </button>
-                  {user.email ? (
+                  {user.temporary ? (
+                    <a
+                      href="https://github.com/Himesh94raj/ContractIQ"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <ArrowUpRight />
+                      View on GitHub
+                    </a>
+                  ) : user.email ? (
                     <button
                       onClick={() =>
                         api("auth/logout", {})
@@ -710,7 +723,11 @@ function App() {
                 </button>
               )}
             </div>
-            <p>Reopen a question and review the sources used at the time.</p>
+            <p>
+              {user.temporary
+                ? "This history resets when the server sleeps. Export any answers you want to keep."
+                : "Reopen a question and review the sources used at the time."}
+            </p>
             {!history.length ? (
               <div className="empty">
                 <History />
@@ -781,9 +798,9 @@ function App() {
           {modal === "help" && (
             <div className="stack">
               <p>
-                Start with six fictional PDFs or upload your own. Guest access
-                depends on this browser session. Create an account to keep
-                access.
+                {user.temporary
+                  ? "Try the six fictional PDFs or upload a test document. Files and history reset when the server sleeps or restarts."
+                  : "Start with six fictional PDFs or upload your own. Guest access depends on this browser session. Create an account to keep access."}
               </p>
               <p>
                 <b>Ask</b> searches up to 12 current versions. Choose a single
