@@ -64,8 +64,17 @@ def run(page, recording):
     expect(page.locator(".marker")).to_be_visible()
     expect(page.locator(".evidence")).to_contain_text("60 days")
     pause(2300)
+    # Distinguish an in-flight request from empty history, even on slow connections.
+    def slow_history(route):
+        time.sleep(0.65)
+        route.continue_()
+
+    page.route("**/api/history", slow_history)
     page.locator("nav button").last.click()
+    expect(page.get_by_role("status")).to_contain_text("Loading saved reviews")
+    expect(page.get_by_text("Your saved answers will appear here.")).to_have_count(0)
     expect(page.locator(".history-item")).to_have_count(2)
+    expect(page.locator(".history-item").last).to_contain_text("1 source ·")
     pause(1600)
     page.locator(".history-item").last.click()
     expect(page.locator(".evidence").first).to_be_visible()

@@ -16,6 +16,14 @@ The automated checks exercise PDF upload, changed versions, unsupported file typ
 
 The current suite has 17 tests, including cross-browser sign-in with simulated object storage and guest expiry. The earlier 12-test runs predate the public demo limits, temporary account controls and storage failure checks. The OpenAI integration uses a mock response and simulated failures in tests. The hosted workspace disables external model calls. The runs above do not cover live S3 access or the Windows launcher.
 
+## Live persistence check
+
+A test account uploaded a one-page fictional agreement with a 37-day payment deadline. The hosted app found §4.2 on page 1. The private Neon bucket contained the file, and PostgreSQL linked the indexed clauses and one review to it.
+
+After a fresh Render deployment, the same browser still had seven documents. Signing out showed only the six examples. Signing back in restored the seventh document and its review. Reopening the saved question loaded the PDF and the same 37-day clause without a second upload.
+
+This check covers one account and a small text PDF. It says little about concurrent traffic, complex scanned documents or independent security assurance.
+
 ## Retrieval experiment
 
 The development set has six agreements with a common template and 20 questions repeated per agreement. Each file has 15 questions labelled with one expected clause and five questions with no supporting clause. The first experiment compared vector ranking, hybrid ranking and heuristic reranking. Reranking tied hybrid on this small set. The ranking and abstention rules were refined using these examples.

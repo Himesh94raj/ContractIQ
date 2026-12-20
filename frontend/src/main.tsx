@@ -124,6 +124,9 @@ function App() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [ready, setReady] = useState(false);
+  const [historyState, setHistoryState] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
   const [result, setResult] = useState<Review>(),
     [selected, setSelected] = useState<Source>(),
     [doc, setDoc] = useState<Doc>(),
@@ -195,8 +198,19 @@ function App() {
     setPage(tab);
     setMobilePdf(false);
     window.scrollTo(0, 0);
-    if (tab === "History")
-      api<Review[]>("history").then(setHistory).catch(report);
+    if (tab === "History") {
+      const seq = revision.current;
+      setHistoryState("loading");
+      api<Review[]>("history")
+        .then((rows) => {
+          if (revision.current !== seq) return;
+          setHistory(rows);
+          setHistoryState("ready");
+        })
+        .catch(() => {
+          if (revision.current === seq) setHistoryState("error");
+        });
+    }
   }
   function show(d?: Doc, r?: Review, s?: Source) {
     if (page !== "Review") setPrevious(page);
@@ -733,7 +747,7 @@ function App() {
           <section className="content subpage">
             <div className="row spread">
               <h1>Review history</h1>
-              {history.length > 0 && (
+              {historyState === "ready" && history.length > 0 && (
                 <button onClick={() => action("clear")} className="secondary">
                   <Trash2 />
                   Clear history
@@ -747,7 +761,16 @@ function App() {
                   ? "Guest history expires after seven days. Create an account to keep your latest 60 reviews."
                   : "Reopen a question and review the sources used at the time."}
             </p>
-            {!history.length ? (
+            {historyState === "loading" ? (
+              <div className="empty" role="status">
+                <LoaderCircle className="spin" /> Loading saved reviews…
+              </div>
+            ) : historyState === "error" ? (
+              <div className="empty" role="alert">
+                Couldn’t load your reviews.
+                <button onClick={() => navigate("History")}>Try again</button>
+              </div>
+            ) : !history.length ? (
               <div className="empty">
                 <History />
                 Your saved answers will appear here.
@@ -776,7 +799,8 @@ function App() {
                       <strong>{r.question}</strong>
                       <small>
                         {r.ids.length} contract{r.ids.length > 1 ? "s" : ""} ·{" "}
-                        {r.sources.length} sources · {r.mode}
+                        {r.sources.length} source
+                        {r.sources.length === 1 ? "" : "s"} · {r.mode}
                       </small>
                     </span>
                     <time>{displayDate(r.created)}</time>
