@@ -64,6 +64,7 @@ def run(page, recording):
     expect(page.locator(".marker")).to_be_visible()
     expect(page.locator(".evidence")).to_contain_text("60 days")
     pause(2300)
+
     # Distinguish an in-flight request from empty history, even on slow connections.
     def slow_history(route):
         time.sleep(0.65)
@@ -85,6 +86,15 @@ def run(page, recording):
     page.locator(".logo").click()
     pause(1900)
     if not recording:
+        for action, value in [
+            ("Extract contract information", "Fee · $12,000"),
+            ("Screen contract risks", "Automatic renewal"),
+        ]:
+            page.locator(".doc-title").first.click()
+            button(action).click()
+            expect(page.locator(".claim").filter(has_text=value).first).to_be_visible()
+            expect(page.locator(".marker")).to_be_visible()
+            page.locator(".logo").click()
         page.get_by_label("Search contracts", exact=True).fill("Northstar")
         expect(page.locator(".record")).to_have_count(1)
         button("Clear search").click()
@@ -105,7 +115,7 @@ def run(page, recording):
         button("Upload PDF").click()
         expect(page.locator(".record").first).to_contain_text("Indexed", timeout=20000)
         page.locator(".doc-title").first.click()
-        page.locator(".suggest").nth(1).click()
+        button("Payment terms").click()
         expect(page.locator(".evidence").first).to_contain_text("19 days")
         page.locator(".logo").click()
         page.locator(".more button").first.click()

@@ -324,3 +324,36 @@ def test_expired_guest_cannot_recover_history(client, docs, monkeypatch):
     assert client.get("/api/history").json() == []
     with Session() as db:
         assert db.get(User, old) is None
+
+
+def test_review_values_and_pages(client, docs):
+    fields = ask(client, docs[0], "Extract contract information").json()["sources"]
+    values = {s["claim"]: s["page"] for s in fields}
+    assert values["Effective date · 2026-02-01"] == 1
+    assert values["Fee · $12,000"] == 1
+    assert values["Liability limit · USD 25,000"] == 2
+    assert values["Notice · 30 days"] == 3
+    assert values["Non-renewal notice · 45 days before expiry"] == 3
+    risks = ask(client, docs[0], "Screen contract risks").json()["sources"]
+    assert len(risks) == 1 and risks[0]["page"] == 3
+    assert "Automatic renewal" in risks[0]["claim"] and "45 days" in risks[0]["quote"]
+
+
+def test_negative_risk_wording(client):
+    raw = make_pdf("No automatic renewal. No late fees. Liability is capped at $250.")
+    doc = wait(client, upload(client, raw).json()["id"])
+    assert ask(client, doc, "Screen contract risks").json()["sources"] == []
+
+
+def test_semantic_review(monkeypatch):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from backend import review
+
+    monkeypatch.setattr(review, "prototypes", lambda: np.eye(len(review.RISKS)))
+    row = SimpleNamespace(body="The term rolls over each year.", embedding=[0, 1, 0, 0, 0, 0])
+    hits, note = review.screen([row], "minilm")
+    assert "MiniLM" in note and hits[0][0] is row
+    assert "Possible related passage · Automatic renewal" in hits[0][1]

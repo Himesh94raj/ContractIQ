@@ -10,6 +10,8 @@ ContractIQ lets you ask that question across PDFs, then open the paragraph behin
 
 ## What you can do
 
+- Extract parties, dates, fees, liability limits, notice periods and obligations with page citations.
+- Screen a PDF for six risk topics and open the wording behind each flag.
 - Search one agreement or up to 12 current contract versions at once.
 - Open the cited page and highlight the original passage.
 - Review key clauses, compare two contracts across nine topics, or compare revisions.
@@ -47,11 +49,26 @@ A separate [12-question check](evaluation/holdout-results.json) passed **10 case
 
 [Full test results](docs/validation.md) · [Deployment guide](docs/deployment.md)
 
-## Current status and next steps
+## Two deadlines in one contract
 
-The hosted upload, citation and account persistence workflow was checked across a Render redeployment. The backend suite passed 17 tests on SQLite and PostgreSQL. See [validation notes](docs/validation.md) for the scope and limitations of those checks.
+Open **Master Services Agreement** and choose **Extract contract information**. The agreement takes effect on **2026-02-01** and lists a **$12,000** monthly fee. Look for two different deadlines on page 3.
 
-The source now includes two additional review actions: **Extract contract information** finds candidate passages for parties, dates, duration, payment, notice and obligations; **Screen contract risks** flags wording related to unlimited liability, renewal, penalties, non-competes, indemnity and unilateral changes. Both link to original evidence and use local pattern matching without paid AI calls. Missing matches do not prove a clause is absent. These additions await deployment validation. Clause-level revision diffs remain planned. Generated answers are optional in self-hosted installations and disabled on the free public site.
+| Action | Deadline |
+| --- | --- |
+| End the agreement without cause | 30 days of prior written notice |
+| Stop the next renewal | At least 45 days before expiry |
+
+Choose **Screen contract risks** on the same PDF to see why the renewal clause matters. Open the citation to check who must send notice and when.
+
+Extraction uses patterns in English text. Risk screening checks for uncapped liability, automatic renewal, penalties, non-competes, indemnity and unilateral changes. MiniLM ranks matching passages and can surface differently worded clauses as **Possible related passage**. Offline mode uses wording checks alone. Neither action needs a paid API.
+
+Both views show up to two matches per field or topic. OCR errors, negations and exceptions can change the result. A missing flag does not mean a contract is safe. The search benchmarks above measure retrieval, not risk detection.
+
+## Validation and limits
+
+The hosted upload, citation and account persistence workflow was checked across a Render redeployment. The backend suite passed 20 tests on each of SQLite and PostgreSQL using the offline encoder. The semantic routing test uses synthetic vectors. See [validation notes](docs/validation.md) for earlier checks.
+
+Clause-level revision diffs remain planned. Generated answers are optional in self-hosted installations and disabled on the free public site.
 
 This is a portfolio application, not a legal advice service. Use non-confidential documents; independent security review, account recovery and broader retrieval evaluation are still needed.
 

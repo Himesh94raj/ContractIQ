@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from .db import Chunk
+from .review import extract_fields, screen
 from .search import retrieve
 
 
@@ -88,44 +89,19 @@ def synthesize(q, refs):
     return verify(response.output_parsed, refs) if response.output_parsed else []
 
 
-
-# Explicit review modes scan indexed text rather than guessing absent terms.
-EXTRACTION = [
-    ("Parties", r"\b(?:between|entered into by|parties to this agreement)\b"),
-    ("Effective date", r"\b(?:effective date|effective as of|commenc(?:es|ement date))\b"),
-    ("Expiry / duration", r"\b(?:expir(?:es|y|ation)|initial term|term of \d+)\b"),
-    ("Payment terms", r"\b(?:payment terms|payable|invoice|net \d+)\b"),
-    ("Notice period", r"\b\d+\s*(?:calendar |business |working )?days['’]?\s*(?:written )?notice\b|\bnotice period\b"),
-    ("Obligations", r"\b(?:shall|must|is required to)\b"),
-]
-RISKS = [
-    ("High — possible unlimited liability", r"\b(?:unlimited liability|liability (?:shall |will )?not be capped|no (?:limit|cap) on liability)\b"),
-    ("Review — automatic renewal", r"\b(?:automatically renews?|automatic renewal|shall automatically renew)\b"),
-    ("Review — penalty or late fee", r"\b(?:penalt(?:y|ies)|late (?:fee|charge)s?|liquidated damages)\b"),
-    ("Review — non-compete restriction", r"\b(?:non[- ]compete|covenant not to compete)\b"),
-    ("Review — indemnification", r"\b(?:indemnify|indemnification|hold harmless)\b"),
-    ("Review — unilateral changes", r"\b(?:sole discretion|unilaterally (?:amend|modify|change))\b"),
-]
-
 def inspect_contract(db, d, risk=False):
     rows = db.scalars(select(Chunk).filter_by(doc=d.id).order_by(Chunk.position)).all()
-    sources, missing = [], []
-    for label, pattern in (RISKS if risk else EXTRACTION):
-        matches = [r for r in rows if re.search(pattern, r.body or "", re.I)]
-        if not matches:
-            missing.append(label)
-        for r in matches[:2]:
-            sources.append({**ref(d, r), "claim": label})
-    note = ("Screening rules flag wording for human review; exceptions and negations may change its meaning. "
-            if risk else "Candidate information is extracted from original passages; verify values and context. ")
-    if missing:
-        note += "No pattern match for: " + "; ".join(missing) + ". This does not establish absence."
-    return dict(mode="Risk screening" if risk else "Information extraction", note=note, sources=sources)
+    hits, note = screen(rows, d.encoder) if risk else extract_fields(rows)
+    return dict(
+        mode="Risk screening" if risk else "Information extraction",
+        note=note,
+        sources=[{**ref(d, row), "claim": claim} for row, claim in hits],
+    )
 
 
 def respond(db, owner, docs, q, ai, summary=False):
-    if len(docs) == 1 and q in ('Extract contract information', 'Screen contract risks'):
-        return inspect_contract(db, docs[0], risk=q == 'Screen contract risks')
+    if len(docs) == 1 and q in ("Extract contract information", "Screen contract risks"):
+        return inspect_contract(db, docs[0], risk=q == "Screen contract risks")
     mode = "Extracts"
     note = ""
     if summary:
