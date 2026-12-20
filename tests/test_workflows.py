@@ -357,3 +357,33 @@ def test_semantic_review(monkeypatch):
     hits, note = review.screen([row], "minilm")
     assert "MiniLM" in note and hits[0][0] is row
     assert "Possible related passage · Automatic renewal" in hits[0][1]
+
+
+def test_follow_up(client, docs):
+    first = ask(client, docs[0]).json()
+    second = ask(client, docs[0], "When is it due?", parent=first["id"]).json()
+    assert "Payment terms" in second["search_query"]
+    assert "30 days" in second["sources"][0]["claim"]
+    assert ask(client, docs[1], "When?", parent=first["id"]).status_code == 404
+    assert ask(client, docs[0], "When?", parent="missing").status_code == 404
+    change = ask(client, docs[0], "What about confidentiality?", parent=first["id"]).json()
+    assert "search_query" not in change and change["sources"][0]["heading"] == "Confidentiality"
+
+
+def test_redline(client, docs):
+    a, b = docs[0]["id"], docs[2]["id"]
+    rows = client.post("/api/redline", json={"ids": [a, b]}).json()
+    row = next(r for r in rows if r["sources"][0] and r["sources"][0]["clause"] == "3.1")
+    assert row["kind"] == "Edited"
+    assert ["delete", "30"] in row["parts"] and ["insert", "60"] in row["parts"]
+    assert client.post("/api/redline", json={"ids": [a, a]}).status_code == 422
+    assert client.post("/api/redline", json={"ids": [a, "missing"]}).status_code == 404
+
+
+def test_word_changes():
+    from backend.redline import changes
+
+    for a, b in [("", "new"), ("old", ""), ("fee: $12,500.00", "fee: $13,000.00"), ("a b", "a  b")]:
+        result = changes(a, b)
+        assert "".join(v for k, v in result if k != "insert") == a
+        assert "".join(v for k, v in result if k != "delete") == b

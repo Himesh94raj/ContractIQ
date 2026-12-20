@@ -29,6 +29,14 @@ The public site uses React and TypeScript for the interface, FastAPI for the API
 
 You can search all six fictional agreements without signing up. If the free server is asleep, the first visit can take about a minute.
 
+## Follow a question through the workspace
+
+**Chat.** Open the Master Services Agreement and choose **Payment terms**. Ask *When is it due?* ContractIQ uses the previous clause heading to search the same PDF. The answer links to the invoice wording. Expand **Earlier messages** to revisit a turn or choose **New chat** to reset the context. The free site uses MiniLM retrieval and short answers assembled from quoted values. It does not run an open-ended generative chat model.
+
+**Redline.** Under **Compare**, put the services agreement in A and the software license in B. Choose **Redline A → B**. In the termination clause, 30 days changes to 60. Filter by added, edited or removed passages, open either PDF, or export the visible changes as text. The documents stay untouched. The comparison covers indexed text, so check unmatched passages and scanned pages manually.
+
+**Analytics.** After screening a contract, open **Analytics**. Switch between sample contracts and uploads to see expiry dates, review counts and the risk topics flagged in each file’s latest saved screen. The dashboard uses current indexed versions and the last 60 saved reviews. Clearing history removes those review metrics.
+
 ## Bring your own PDF
 
 Choose **Upload contract** and create an account, or sign in with an existing one. Your PDFs, versions and latest 60 reviews stay available after restarts and across devices. Choose **Upload new version** in a file’s menu to compare a revision without losing the original citations.
@@ -66,9 +74,9 @@ Both views show up to two matches per field or topic. OCR errors, negations and 
 
 ## Validation and limits
 
-The hosted upload, citation and account persistence workflow was checked across a Render redeployment. The backend suite passed 20 tests on each of SQLite and PostgreSQL using the offline encoder. The semantic routing test uses synthetic vectors. See [validation notes](docs/validation.md) for earlier checks.
+The hosted upload, citation and account persistence workflow was checked across a Render redeployment. The backend suite passed 23 tests on each of SQLite and PostgreSQL using the offline encoder. The semantic routing test uses synthetic vectors. See [validation notes](docs/validation.md) for earlier checks.
 
-Clause-level revision diffs remain planned. Generated answers are optional in self-hosted installations and disabled on the free public site.
+Generated answers are optional in self-hosted installations and disabled on the free public site.
 
 This is a portfolio application, not a legal advice service. Use non-confidential documents; independent security review, account recovery and broader retrieval evaluation are still needed.
 

@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from . import jobs, storage
 from .answer import respond
+from .chat import answer_excerpt, contextualize
 from .db import (
     DATA,
     PG,
@@ -36,6 +37,7 @@ from .db import (
     uid,
 )
 from .limits import DEMO, HOSTED, MAX_MB, MAX_PAGES, MAX_SCANS, MAX_VERSIONS
+from .redline import redlines
 from .search import ENCODER, retrieve
 
 SECURE = os.getenv("SECURE_COOKIE") == "1"
@@ -451,6 +453,7 @@ class Question(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=12)
     ai: bool = False
     summary: bool = False
+    parent: str | None = Field(default=None, max_length=80)
 
 
 @app.post("/api/ask")
@@ -464,7 +467,19 @@ def ask(body: Question, db: DB, u: Auth):
         raise HTTPException(422, "Select one PDF for an overview.")
     if body.ai and (DEMO or HOSTED or not os.getenv("OPENAI_API_KEY")):
         raise HTTPException(409, "AI synthesis is disabled.")
-    data = respond(db, u.id, docs, q, body.ai, body.summary)
+    previous = None
+    if body.parent:
+        previous = db.scalar(select(Review).filter_by(owner=u.id, id=body.parent))
+        if not previous or len(docs) != 1 or previous.payload["ids"] != [docs[0].id]:
+            raise HTTPException(404, "Previous answer unavailable. Start a new chat.")
+    query = contextualize(q, previous) if not body.summary else q
+    data = respond(db, u.id, docs, query, body.ai, body.summary)
+    if len(docs) == 1 and not body.summary:
+        answer_excerpt(data, q)
+        if previous:
+            data["parent"] = previous.id
+        if query != q:
+            data["search_query"] = query
     data["ids"] = [d.id for d in docs]
     r = Review(
         owner=u.id,
@@ -517,6 +532,13 @@ def clear(db: DB, u: Auth):
 
 class Pair(BaseModel):
     ids: list[str] = Field(min_length=2, max_length=2)
+
+
+@app.post("/api/redline")
+def redline(body: Pair, db: DB, u: Auth):
+    if body.ids[0] == body.ids[1]:
+        raise HTTPException(422, "Choose two different files.")
+    return redlines(db, [owned(db, u, k, True) for k in body.ids])
 
 
 @app.post("/api/compare")

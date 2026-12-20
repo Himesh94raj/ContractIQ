@@ -3,6 +3,7 @@ import {
   PanelsTopLeft,
   Columns2,
   History,
+  ChartColumn,
   CircleHelp,
   Settings2,
   LogIn,
@@ -45,6 +46,7 @@ import {
   Evidence,
   Settings,
 } from "./ui";
+import { Analytics, Redlines, type Change } from "./Insights";
 import Library from "./Library";
 import { Waves } from "./Waves";
 import "./style.css";
@@ -53,6 +55,7 @@ const Pdf = lazy(() => import("./Pdf"));
 const tabs = [
   { name: "Workspace", icon: PanelsTopLeft },
   { name: "Compare", icon: Columns2 },
+  { name: "Analytics", icon: ChartColumn },
   { name: "History", icon: History },
 ];
 const prompts = [
@@ -137,6 +140,8 @@ function App() {
   const [previous, setPrevious] = useState("Workspace"),
     [copied, setCopied] = useState(false),
     [mobilePdf, setMobilePdf] = useState(false);
+  const [changes, setChanges] = useState<Change[]>();
+  const [thread, setThread] = useState<Review[]>([]);
   const valid = docs.filter((d) => d.state === "ready");
   const current = valid.filter(
     (d) => !valid.some((x) => x.family === d.family && x.version > d.version),
@@ -198,7 +203,7 @@ function App() {
     setPage(tab);
     setMobilePdf(false);
     window.scrollTo(0, 0);
-    if (tab === "History") {
+    if (tab === "History" || tab === "Analytics") {
       const seq = revision.current;
       setHistoryState("loading");
       api<Review[]>("history")
@@ -217,6 +222,15 @@ function App() {
     navigate("Review");
     setDoc(d);
     setResult(r);
+    const prior: Review[] = [];
+    let next = r?.parent;
+    while (next && prior.length < 59) {
+      const item = history.find((x) => x.id === next);
+      if (!item) break;
+      prior.unshift(item);
+      next = item.parent;
+    }
+    setThread(prior);
     setSelected(s);
     setAsking("");
     setCopied(false);
@@ -243,13 +257,24 @@ function App() {
       return;
     }
     const focus = documents.length === 1 ? documents[0] : undefined;
+    const parent =
+      page === "Review" &&
+      focus &&
+      result?.ids.length === 1 &&
+      result.ids[0] === focus.id &&
+      !summary &&
+      !["Extract contract information", "Screen contract risks"].includes(q)
+        ? result
+        : undefined;
     show(focus);
+    if (parent) setThread([...thread, parent].slice(-59));
     setBusy(true);
     setAsking(q);
     const seq = revision.current;
     try {
       const r = await api<Review>("ask", {
         question: q,
+        parent: parent?.id,
         ids: documents.map((d) => d.id),
         ai,
         summary,
@@ -271,14 +296,25 @@ function App() {
       if (seq === revision.current) setBusy(false);
     }
   }
-  async function compare() {
+  async function compare(redline = false) {
     if (pairDocs.length !== 2 || busy) return;
     setPair(ids);
     const seq = ++revision.current;
     setBusy(true);
     try {
+      if (redline) {
+        const edits = await api<Change[]>("redline", { ids });
+        if (seq === revision.current) {
+          setComparison([]);
+          setChanges(edits);
+        }
+        return;
+      }
       const rows = await api<Comparison[]>("compare", { ids });
-      if (seq === revision.current) setComparison(rows);
+      if (seq === revision.current) {
+        setComparison(rows);
+        setChanges(undefined);
+      }
     } catch (e) {
       report(e);
     } finally {
@@ -310,6 +346,7 @@ function App() {
         await api("contracts/" + target!.id, undefined, "DELETE");
         await refresh();
         setComparison([]);
+        setChanges(undefined);
         setHistory([]);
       }
       setModal("");
@@ -576,7 +613,32 @@ function App() {
                           </button>
                         </div>
                       </div>
+                      {!!thread.length && (
+                        <details className="chatlog">
+                          <summary>Earlier messages ({thread.length})</summary>
+                          {thread.map((turn, index) => (
+                            <button
+                              className="turn"
+                              key={turn.id}
+                              onClick={() => {
+                                show(doc, turn, turn.sources[0]);
+                                setThread(thread.slice(0, index));
+                              }}
+                            >
+                              {turn.question}
+                              <small>
+                                {turn.sources[0]?.claim ||
+                                  turn.sources[0]?.quote ||
+                                  turn.note}
+                              </small>
+                            </button>
+                          ))}
+                        </details>
+                      )}
                       <h2>{result.question}</h2>
+                      {result.search_query && (
+                        <small>Search in context · {result.search_query}</small>
+                      )}
                       {result.note && <p className="note">{result.note}</p>}
                       {result.sources.map((s, i) => (
                         <Evidence
@@ -598,10 +660,21 @@ function App() {
                         Choose a topic or ask a question to find the relevant
                         page.
                       </p>
-                      <button className="suggest" onClick={() => doc && ask("Extract contract information", [doc])}>
-                        <BookOpen /> Extract contract information <ChevronRight />
+                      <button
+                        className="suggest"
+                        onClick={() =>
+                          doc && ask("Extract contract information", [doc])
+                        }
+                      >
+                        <BookOpen /> Extract contract information{" "}
+                        <ChevronRight />
                       </button>
-                      <button className="suggest" onClick={() => doc && ask("Screen contract risks", [doc])}>
+                      <button
+                        className="suggest"
+                        onClick={() =>
+                          doc && ask("Screen contract risks", [doc])
+                        }
+                      >
                         <Scale /> Screen contract risks <ChevronRight />
                       </button>
                       {[
@@ -633,6 +706,11 @@ function App() {
                     <Settings2 />
                     {ai ? "AI answers" : "Original passages"}
                   </button>
+                  {result && doc && (
+                    <button className="text-button" onClick={() => show(doc)}>
+                      New chat
+                    </button>
+                  )}
                   <Composer
                     compact
                     docs={doc ? [doc] : []}
@@ -684,6 +762,7 @@ function App() {
                           next[i] = e.target.value;
                           setPair(next);
                           setComparison([]);
+                          setChanges(undefined);
                         }}
                       >
                         {valid.map((d) => (
@@ -698,12 +777,32 @@ function App() {
                       </select>
                     </label>
                   ))}
-                  <button className="primary" disabled={busy} onClick={compare}>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => compare()}
+                  >
                     {busy ? <LoaderCircle className="spin" /> : <Columns2 />}
                     Compare
                   </button>
                 </div>
-                {comparison.length > 0 ? (
+                <div className="row filters">
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => compare(true)}
+                  >
+                    Redline A → B
+                  </button>
+                  <small>Compare wording across the indexed passages</small>
+                </div>
+                {changes ? (
+                  <Redlines
+                    rows={changes}
+                    open={viewEvidence}
+                    docs={pairDocs}
+                  />
+                ) : comparison.length > 0 ? (
                   <>
                     <label className="row only">
                       <input
@@ -749,6 +848,20 @@ function App() {
             )}
           </section>
         )}
+        {page === "Analytics" &&
+          (historyState === "ready" ? (
+            <Analytics docs={current} history={history} open={(d) => show(d)} />
+          ) : (
+            <section className="content subpage">
+              {historyState === "error" ? (
+                <button onClick={() => navigate("Analytics")}>
+                  Retry analytics
+                </button>
+              ) : (
+                <p role="status">Loading analytics…</p>
+              )}
+            </section>
+          ))}
         {page === "History" && (
           <section className="content subpage">
             <div className="row spread">
@@ -828,6 +941,7 @@ function App() {
               saved={() => {
                 setModal("");
                 setComparison([]);
+                setChanges(undefined);
                 navigate("Workspace");
                 refresh().catch(report);
               }}

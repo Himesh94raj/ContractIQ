@@ -1515,3 +1515,126 @@ input[type="checkbox"] {
     display: none;
   }
 }
+
+.filters {
+  flex-wrap: wrap;
+  margin: 18px 0;
+  gap: 8px;
+}
+.filters [aria-pressed="true"] {
+  color: white;
+  background: var(--primary);
+}
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 20px 0;
+}
+.metrics strong {
+  display: block;
+  font-size: 32px;
+  letter-spacing: -0.05em;
+  margin-top: 6px;
+}
+.metrics small,
+.panel small,
+.panel > p,
+.changes > p {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.bar,
+.changes {
+  margin-top: 22px;
+}
+.bar progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--primary);
+}
+.due {
+  text-align: left;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+.due small {
+  display: block;
+}
+.due:hover,
+.turn:hover {
+  color: var(--primary);
+}
+.changes .panel {
+  margin-top: 12px;
+}
+.changes .panel p {
+  white-space: pre-wrap;
+  color: inherit;
+  margin-top: 12px;
+}
+.changes del {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+.changes ins {
+  background: #d1fae5;
+  color: #065f46;
+}
+.turn {
+  display: block;
+  text-align: left;
+  padding: 12px;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.turn small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.chatlog {
+  margin-bottom: 15px;
+}
+.chatlog summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 550;
+}
+@media (max-width: 950px) {
+  nav button {
+    padding: 9px 8px;
+  }
+  nav {
+    gap: 2px;
+  }
+}
+@media (max-width: 800px) {
+  nav svg {
+    display: none;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  nav button {
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  .metrics .panel,
+  .panel {
+    padding: 15px;
+  }
+}

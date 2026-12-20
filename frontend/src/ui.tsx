@@ -337,7 +337,7 @@ export function Composer({
         value={q}
         placeholder={
           compact
-            ? "Ask another question…"
+            ? "Ask a question or follow-up…"
             : "Ask a question about your contracts…"
         }
         onChange={(e) => setQ(e.target.value)}

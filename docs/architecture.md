@@ -55,6 +55,12 @@ Only the document ID goes to the broker. The worker reads the object, checks its
 
 MiniLM produces a 384-dimensional embedding for each passage. The server records its encoder on the document. Local term hashing is an alternative for disconnected demos. The transaction writes chunks and changes the document to ready. Failed items and stale jobs older than ten minutes can be retried. Documents have independent IDs per version and a shared family ID.
 
+## Redlines, chat and analytics
+
+A redline pairs indexed passages one to one by normalized text, then heading. Remaining candidates must be mutual nearest neighbours above a cosine similarity threshold. Word and punctuation differences retain both PDF references. Unpaired passages appear as removed or added. This can miss layout changes and moves.
+
+A single-document follow-up sends a parent review ID. The API verifies the owner and document version, then uses the previous top passage heading for context-dependent queries. Each turn stores its own evidence and a parent reference. History can reopen the retained chain. The dashboard groups the current files and up to 60 authorized reviews in the browser. Repeated screens count only once per current file in the risk chart.
+
 ## Answering a question
 
 1. Verify the signed session and check the owner and ready state for every document. Limit the search to at most 12 versions. The UI chooses the most recent ready version per family for the all-contract scope.
@@ -96,6 +102,7 @@ Open the live OpenAPI description at `/openapi.json`. Browser requests include t
 | GET | /api/contracts/{key}/file | Stream authorized source bytes to the viewer |
 | POST | /api/contracts/{key}/retry | Requeue a failed or stale operation |
 | POST | /api/ask | Retrieve evidence with optional synthesis or single-file overview |
+| POST | /api/redline | Align two documents and return text edits with PDF references |
 | POST | /api/compare | Compare two distinct document IDs |
 | GET, DELETE | /api/history | Return the latest 60 reviews or clear all personal history |
 | GET | /api/health | Check process availability and active adapters |

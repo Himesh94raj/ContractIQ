@@ -27,6 +27,8 @@ export type Source = {
   claim?: string;
 };
 export type Review = {
+  parent?: string;
+  search_query?: string;
   id: string;
   question: string;
   mode: string;
