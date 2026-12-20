@@ -8,6 +8,17 @@ ContractIQ lets you ask that question across PDFs, then open the paragraph behin
 
 ![ContractIQ showing clause 3.1 highlighted on page 3, next to the answer about 30 days of written notice](docs/termination.png)
 
+## What you can do
+
+- Search one agreement or up to 12 current contract versions at once.
+- Open the cited page and highlight the original passage.
+- Review key clauses, compare two contracts across nine topics, or compare revisions.
+- Upload scanned English PDFs, edit document metadata and retry failed indexing.
+- Save questions, reopen earlier reviews and export answers or comparisons as Markdown.
+- Sign in on another device to access the same private workspace.
+
+The public site uses React and TypeScript for the interface, FastAPI for the API, MiniLM for embeddings, and Neon PostgreSQL with pgvector for retrieval. Original PDFs are stored in a private object bucket. Render serves the frontend and backend together.
+
 ## Try it with the sample contracts
 
 1. Open **Master Services Agreement** and ask *How much notice is required to terminate without cause?*
@@ -35,6 +46,14 @@ On 90 questions written against the six example contracts, MiniLM alone ranked t
 A separate [12-question check](evaluation/holdout-results.json) passed **10 cases**. For example, when asked about the tax rate on invoices, ContractIQ found the payment clause even though it gave no tax rate. That’s a useful reminder to read the paragraph before relying on a match.
 
 [Full test results](docs/validation.md) · [Deployment guide](docs/deployment.md)
+
+## Current status and next steps
+
+The hosted upload, citation and account persistence workflow was checked across a Render redeployment. The backend suite passed 17 tests on SQLite and PostgreSQL. See [validation notes](docs/validation.md) for the scope and limitations of those checks.
+
+The next development priorities are structured extraction of dates and obligations, clause-level revision diffs, and configurable risk checks with source evidence. These are planned features, not part of the current release. Generated answers are optional in self-hosted installations and disabled on the free public site.
+
+This is a portfolio application, not a legal advice service. Use non-confidential documents; independent security review, account recovery and broader retrieval evaluation are still needed.
 
 ## Run locally
 
