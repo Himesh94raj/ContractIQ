@@ -51,7 +51,7 @@ A separate [12-question check](evaluation/holdout-results.json) passed **10 case
 
 The hosted upload, citation and account persistence workflow was checked across a Render redeployment. The backend suite passed 17 tests on SQLite and PostgreSQL. See [validation notes](docs/validation.md) for the scope and limitations of those checks.
 
-The next development priorities are structured extraction of dates and obligations, clause-level revision diffs, and configurable risk checks with source evidence. These are planned features, not part of the current release. Generated answers are optional in self-hosted installations and disabled on the free public site.
+The source now includes two additional review actions: **Extract contract information** finds candidate passages for parties, dates, duration, payment, notice and obligations; **Screen contract risks** flags wording related to unlimited liability, renewal, penalties, non-competes, indemnity and unilateral changes. Both link to original evidence and use local pattern matching without paid AI calls. Missing matches do not prove a clause is absent. These additions await deployment validation. Clause-level revision diffs remain planned. Generated answers are optional in self-hosted installations and disabled on the free public site.
 
 This is a portfolio application, not a legal advice service. Use non-confidential documents; independent security review, account recovery and broader retrieval evaluation are still needed.
 
