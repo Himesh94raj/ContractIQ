@@ -598,6 +598,12 @@ function App() {
                         Choose a topic or ask a question to find the relevant
                         page.
                       </p>
+                      <button className="suggest" onClick={() => doc && ask("Extract contract information", [doc])}>
+                        <BookOpen /> Extract contract information <ChevronRight />
+                      </button>
+                      <button className="suggest" onClick={() => doc && ask("Screen contract risks", [doc])}>
+                        <Scale /> Screen contract risks <ChevronRight />
+                      </button>
                       {[
                         ...prompts,
                         {
