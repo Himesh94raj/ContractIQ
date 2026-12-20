@@ -4,9 +4,9 @@
 
 | Test path | Observed result |
 | --- | --- |
-| FastAPI + SQLite + in-process worker, offline vectors | 15 tests passed |
+| FastAPI + SQLite + in-process worker, offline vectors | 17 tests passed |
 | FastAPI + temporary PostgreSQL with pgvector + real Redis and Celery, MiniLM | 12 tests passed in the worker integration run |
-| FastAPI + temporary PostgreSQL with pgvector + in-process worker, MiniLM | 15 tests passed |
+| FastAPI + temporary PostgreSQL with pgvector + in-process worker, offline vectors | 17 tests passed |
 | Fresh Python 3.12 environment with development dependencies | 12 tests passed |
 | TypeScript and Vite production build | Passed |
 | Chromium with MiniLM and again with offline search | Passed desktop and mobile workflow |
@@ -14,7 +14,7 @@
 
 The automated checks exercise PDF upload, changed versions, unsupported file types, malformed PDFs, retries, English OCR, authorization, sign-out invalidation, per-owner isolation, summaries, comparison, source references, deletion, unsupported questions, invalid model citations and simulated API failures. The browser test uploads a unique PDF and checks its payment period. It navigates to the source page, compares two versions, exports a review and checks layouts at four additional widths.
 
-The current suite has 15 tests. The earlier 12-test runs predate the public demo limits, temporary account controls and storage failure checks. The OpenAI integration uses a mock response and simulated failures in tests. The public demo disables external model calls. The runs above do not cover live S3 access or the Windows launcher.
+The current suite has 17 tests, including cross-browser sign-in with simulated object storage and guest expiry. The earlier 12-test runs predate the public demo limits, temporary account controls and storage failure checks. The OpenAI integration uses a mock response and simulated failures in tests. The hosted workspace disables external model calls. The runs above do not cover live S3 access or the Windows launcher.
 
 ## Retrieval experiment
 

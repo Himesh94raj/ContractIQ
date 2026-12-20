@@ -1,6 +1,6 @@
 # Requirements and system design
 
-The [public demo](deployment.md#public-demo-on-render) uses the single-process path with temporary storage and smaller uploads. The requirements below describe the self-hosted application.
+The [hosted workspace](deployment.md#hosted-workspace) runs FastAPI with a single indexing thread, PostgreSQL with pgvector and a private object bucket. The limits below are for self-hosting.
 
 ## Who the application serves
 
@@ -60,7 +60,7 @@ MiniLM produces a 384-dimensional embedding for each passage. The server records
 1. Verify the signed session and check the owner and ready state for every document. Limit the search to at most 12 versions. The UI chooses the most recent ready version per family for the all-contract scope.
 2. Generate a query vector per encoder. PostgreSQL gathers vector and full-text candidates, with extra heading and exact clause matches. SQLite scores each selected document in memory.
 3. Combine two ranked lists using reciprocal rank fusion. The final heuristic also considers similarity, term coverage, matching headings and explicit section numbers. Per-topic evidence checks reduce false matches for specific obligations.
-4. In extract mode, display up to three passages for one file or one per file for a multi-file search. In AI mode, request a structured list of claims, identifiers and exact quotes. Validate the identifier against the retrieved set, normalize whitespace for quote matching, and reject claims with numbers absent from the source passage. Use the stored page and coordinates for every accepted citation.
+4. In extract mode, display up to three passages for one file or one per file for a multi-file search. In AI mode, request a structured list of claims, identifiers and exact quotes. Validate the identifier against the retrieved set, normalize whitespace for quote matching, and reject claims with numbers absent from the verified quote. Use the stored page and coordinates for every accepted citation.
 5. Save a review snapshot and links to the scoped versions. The client opens the corresponding page in PDF.js. The overview function samples passages across a single document. A comparison runs the same retrieval for each of nine topics and tests exact wording equality.
 
 ## Data model

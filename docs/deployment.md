@@ -1,22 +1,22 @@
 # Deployment and operations
 
-## Public demo on Render
+## Hosted workspace
 
-The [hosted workspace](https://contractiq-himesh.onrender.com) runs the root Dockerfile as a single free web service in Singapore. FastAPI serves the React build and API on one origin. The image includes the MiniLM weights and six sample PDFs. At runtime the model reads its local cache. No external model key is required.
+[ContractIQ](https://contractiq-himesh.onrender.com) runs on one free Render web service in Singapore. FastAPI serves both the React build and API. The Docker build includes MiniLM weights and precomputes the six sample indexes. One background thread processes uploads. Neon stores account records, review history and vectors in PostgreSQL. Original PDFs go in a private bucket on the same Neon branch. Render can sleep between visits without losing account data.
 
-The demo sets `PUBLIC_DEMO=1` and `SECURE_COOKIE=1`. With SQLite and no bucket, this selects guest-only sessions with a fresh signing key on each process start. Accounts are disabled. The indexer runs one job at a time. Each workspace holds ten versions including the six examples. Each upload is limited to 3 MiB, 20 pages, three OCR pages and 200 passages. Keep all uploads fictional.
+Set `HOSTED_WORKSPACE=1`, `PUBLIC_DEMO=0` and `SECURE_COOKIE=1`. Supply a stable random `JWT_SECRET`, the TLS Postgres `DATABASE_URL`, `S3_BUCKET`, `S3_ENDPOINT`, `AWS_DEFAULT_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in the service settings. Scope the storage credential to read and write files. The client uses path-style requests and SigV4. Set `AWS_REQUEST_CHECKSUM_CALCULATION` and `AWS_RESPONSE_CHECKSUM_VALIDATION` to `when_required` for S3 compatibility. Keep credentials out of the repository and frontend.
 
-The service has no persistent disk. Render can spin it down after 15 minutes of inactivity. The next visit can take a minute to start and will show a fresh workspace. Export reviews as Markdown before leaving. See [Render's free service limits](https://render.com/docs/free).
+Visitors can try the samples. Registration keeps the guest workspace. Signing into an existing account loads that account instead. Only signed-in users can upload. Each workspace holds 30 versions including examples. Each upload can be up to 5 MiB with 50 pages, 5 OCR pages and 500 passages. Review history retains the most recent 60 entries. Export answers you need to keep. Deleting a version removes its file, index and reviews that included it.
 
-Deployments are manual. Select the tested commit on the main branch and check `/api/health`, then ask a question and open the cited page. The public service uses SQLite. The PostgreSQL, Redis and Celery configuration below is for local or private installations.
+Deployments are manual. Check `/api/health` for `postgres`, `object` and enabled accounts, then upload a fictional agreement and test its citation again after redeploying. Monitor shared [Render free quotas](https://render.com/docs/free) and [Neon usage](https://neon.com/pricing). To run an isolated, disposable instance, set `PUBLIC_DEMO=1`, leave `HOSTED_WORKSPACE` unset, and omit the database and bucket settings.
 
 ## Optional generated answers
 
-For a private installation, copy `.env.example` to `.env` and supply `OPENAI_API_KEY` on the web server. Leave `PUBLIC_DEMO` unset. Restart, then enable generation in **Account → Answer settings**. Each enabled request sends the question, titles, headings, retrieved excerpts and opaque source identifiers to the configured OpenAI model. API charges may apply. If the response fails validation, the app shows excerpts with a warning.
+For a private installation, copy `.env.example` to `.env` and supply `OPENAI_API_KEY` on the web server. Leave both `HOSTED_WORKSPACE` and `PUBLIC_DEMO` unset. Restart, then enable generation in **Account → Answer settings**. Each enabled request sends the question, titles, headings, retrieved excerpts and opaque source identifiers to the configured OpenAI model. API charges may apply. If the response fails validation, the app shows excerpts with a warning.
 
 ## Local
 
-The release ZIP has prebuilt browser assets, Git history and source. The same-origin FastAPI app serves the SPA from `frontend/dist` if it exists at startup. Rebuild with `cd frontend && npm ci && npm run build` after changing the client and restart FastAPI. For development use one Uvicorn process with a local data directory. SQLite and uploaded files stay in `data/`. Removing browser cookies does not delete server data.
+The same-origin FastAPI app serves the SPA from `frontend/dist` if it exists at startup. Rebuild with `cd frontend && npm ci && npm run build` after changing the client and restart FastAPI. For development use one Uvicorn process with a local data directory. SQLite and uploaded files stay in `data/`. Removing browser cookies does not delete server data.
 
 ## Self-hosted full stack
 
@@ -34,9 +34,9 @@ The compose file only publishes the web port to localhost. Default database cred
 
 ## Before accepting sensitive data
 
-This release is designed for a portfolio demo. Add approved identities and guest controls, durable access auditing, distributed rate limits, file scanning, isolated parsing, backup and purge policies, account recovery and an independent review of permissions and model behavior. Cookies are marked HttpOnly and SameSite Strict. Modifying API calls require a custom request header. The application has no external tool execution path for model output. Generated claims can still be incorrect even when a cited passage exists.
+Use non-confidential files. Add approved identities and guest controls, durable access auditing, distributed rate limits, file scanning, isolated parsing, backup and purge policies, account recovery and an independent review of permissions and model behavior. Cookies are marked HttpOnly and SameSite Strict. Modifying API calls require a custom request header. The application has no external tool execution path for model output. Generated claims can still be incorrect even when a cited passage exists.
 
-Guest sessions expire after seven days without renewal. Server records persist until deletion or administrative cleanup. The application has no scheduled retention job. Externally hosted buckets with object versioning can retain prior versions under their own lifecycle policies.
+Hosted guest workspaces expire seven days after creation. New guest visits trigger cleanup in batches of up to 20 expired guest workspaces without uploads. Registered users can sign back in after cookie expiry. There is no scheduled purge of registered accounts. Externally hosted buckets with object versioning can retain prior versions under their own lifecycle policies.
 
 ## Troubleshooting
 

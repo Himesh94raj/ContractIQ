@@ -1,6 +1,6 @@
 # ContractIQ
 
-[Open the demo](https://contractiq-himesh.onrender.com) · [How it works](docs/architecture.md) · [Run locally](#run-locally)
+[Open ContractIQ](https://contractiq-himesh.onrender.com) · [How it works](docs/architecture.md) · [Run locally](#run-locally)
 
 How much notice do you have to give to end a contract? In the sample services agreement it’s **30 days**. In the software license it’s **60**.
 
@@ -14,13 +14,19 @@ ContractIQ lets you ask that question across PDFs, then open the paragraph behin
 2. Follow the citation to **§3.1 on page 3**. The seven days in the next paragraph are for fixing a breach. That distinction is why the viewer shows the surrounding text.
 3. In **Compare**, select **Software License Agreement** as the second PDF. Open **Termination for convenience** on each side to check the 30-day and 60-day terms.
 
-The demo comes with six fictional agreements. No sign-up is needed. If the free server is asleep, the first visit can take about a minute. Use test PDFs only. Uploads and history reset when the server sleeps or restarts.
+You can search all six fictional agreements without signing up. If the free server is asleep, the first visit can take about a minute.
+
+## Bring your own PDF
+
+Choose **Upload contract** and create an account, or sign in with an existing one. Your PDFs, versions and latest 60 reviews stay available after restarts and across devices. Choose **Upload new version** in a file’s menu to compare a revision without losing the original citations.
+
+The hosted workspace accepts non-confidential PDFs up to 5 MiB and 50 pages, including up to five scans. Each account holds 30 versions including the six samples. Use a unique password and keep it safe. There’s no email recovery yet.
 
 ## How search works
 
 When you add a PDF, the indexer splits it at numbered headings and page breaks. It saves the text and its coordinates, so the viewer can highlight the passage even after you zoom. Scanned pages go through English OCR and link to the page without a precise highlight.
 
-A question runs through two searches. MiniLM finds similar wording, such as *cancel* and *terminate*. Keyword search helps with exact terms. The server combines the rankings and returns excerpts from the selected versions. The public demo runs without a paid model API.
+A question runs through two searches. MiniLM finds similar wording, such as *cancel* and *terminate*. Keyword search helps with exact terms. The server combines the rankings and returns excerpts from the selected versions. The hosted app returns the original wording and runs without a paid model API.
 
 ## What the tests caught
 
