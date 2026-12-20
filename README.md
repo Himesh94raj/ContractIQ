@@ -24,9 +24,9 @@ Even within the **Master Services Agreement**, three different deadlines appear 
 
 | Ask ContractIQ | What to look for on page 3 |
 | --- | --- |
-| How much notice is required to terminate without cause? | **§3.1** · 30 days of prior written notice |
-| How long does a party have to cure a material breach? | **§3.2** · 7 days after receiving a written demand |
-| How do we stop automatic renewal? | **§3.3** · Written notice at least 45 days before expiry |
+| How much notice is required to terminate without cause? | **3.1** · 30 days of prior written notice |
+| How long does a party have to cure a material breach? | **3.2** · 7 days after receiving a written demand |
+| How do we stop automatic renewal? | **3.3** · Written notice at least 45 days before expiry |
 
 For a follow-up, choose **Payment terms** and ask *When is it due?* The previous clause gives “it” a meaning. The answer points to §1.4, where you can see that the 30-day clock starts on receipt of an undisputed invoice.
 
