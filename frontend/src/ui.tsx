@@ -127,6 +127,12 @@ export function DropForm({
               available.
             </p>
           )}
+          {user.hosted && (
+            <p>
+              Files and reviews are saved to your account. Use non-confidential
+              PDFs you have permission to share.
+            </p>
+          )}
           {user.demo && (
             <p>
               Use fictional documents only.{" "}
@@ -162,7 +168,7 @@ export function DropForm({
                 : `${mb} MB · ${pages} pages · up to ${scans} scanned`}
             </small>
           </label>
-          {user.demo && (
+          {(user.demo || user.hosted) && (
             <small>
               Each workspace holds {versions} versions including samples.
             </small>
@@ -196,10 +202,14 @@ export function DropForm({
   );
 }
 export function AccountForm({
+  hosted,
+  forUpload,
   signup,
   change,
   saved,
 }: {
+  hosted: boolean;
+  forUpload: boolean;
   signup: boolean;
   change: () => void;
   saved: (u: User) => void;
@@ -225,9 +235,15 @@ export function AccountForm({
   return (
     <form onSubmit={submit}>
       <p>
-        {signup
-          ? "Keep your current workspace and sign in from another device."
-          : "Signing in replaces this guest session. Create an account first to keep guest uploads."}
+        {hosted
+          ? signup
+            ? forUpload
+              ? "Create an account to upload a PDF and keep your reviews across devices."
+              : "Keep your workspace across devices. Use a unique password. Password recovery is unavailable."
+            : "Sign in to open your saved files and history. This replaces the guest workspace."
+          : signup
+            ? "Keep your current workspace and sign in from another device."
+            : "Signing in replaces this guest session. Create an account first to keep guest uploads."}
       </p>
       {signup && (
         <label>
@@ -388,26 +404,30 @@ export function Settings({
         </div>
         {!ai && <Check />}
       </div>
-      <div className="setting">
-        <ShieldCheck />
-        <div>
-          <strong>Optional AI answers</strong>
-          <p>
-            {user.ai
-              ? "When enabled, your question, document titles and retrieved text go to OpenAI for synthesis. Use only approved documents."
-              : "The server has no API key configured. You can still search, compare and review source text."}
-          </p>
-        </div>
-      </div>
-      <label className="row">
-        <input
-          type="checkbox"
-          disabled={!user.ai}
-          checked={ai}
-          onChange={(e) => toggle(e.target.checked)}
-        />{" "}
-        Send retrieved passages to OpenAI
-      </label>
+      {user.ai && (
+        <>
+          <div className="setting">
+            <ShieldCheck />
+            <div>
+              <strong>Optional AI answers</strong>
+              <p>
+                {user.ai
+                  ? "When enabled, your question, document titles and retrieved text go to OpenAI for synthesis. Use only approved documents."
+                  : "The server has no API key configured. You can still search, compare and review source text."}
+              </p>
+            </div>
+          </div>
+          <label className="row">
+            <input
+              type="checkbox"
+              disabled={!user.ai}
+              checked={ai}
+              onChange={(e) => toggle(e.target.checked)}
+            />{" "}
+            Send retrieved passages to OpenAI
+          </label>
+        </>
+      )}
       <p className="muted">
         Use these tools to review language in context. Verify important terms
         against the original PDF.

@@ -165,6 +165,7 @@ def test_source_allowlist():
             valid.model_copy(update={"source_id": "invented"}),
             valid.model_copy(update={"quote": "fabricated"}),
             valid.model_copy(update={"claim": "Pay in 60 days"}),
+            valid.model_copy(update={"claim": "Pay in 3 days"}),
         ]
     )
     assert len(answer.verify(output, sources)) == 1
@@ -257,3 +258,69 @@ def test_temporary_guest_only(client, monkeypatch):
     for path in ("register", "login"):
         assert client.post("/api/auth/" + path, json=credentials).status_code == 403
     assert len(client.get("/api/contracts").json()) == 6
+
+
+def test_hosted_accounts_and_storage(client, monkeypatch):
+    """New browsers can recover account data, but guests cannot access it."""
+    from backend import main, storage
+
+    class PrivateBucket:
+        def __init__(self):
+            self.files = {}
+
+        def put_object(self, Bucket, Key, Body, ContentType):
+            assert ContentType == "application/pdf"
+            self.files[Key] = Body
+
+        def get_object(self, Bucket, Key):
+            return {"Body": io.BytesIO(self.files[Key])}
+
+        def delete_object(self, Bucket, Key):
+            del self.files[Key]
+
+    bucket = PrivateBucket()
+    monkeypatch.setattr(main, "HOSTED", True)
+    monkeypatch.setattr(main, "TEMPORARY", False)
+    monkeypatch.setattr(storage, "BUCKET", "test-files")
+    monkeypatch.setattr(storage, "client", lambda: bucket)
+    raw = make_pdf("Invoice payment is due within 37 days.")
+    assert upload(client, raw).status_code == 403
+    credentials = {
+        "email": secrets.token_hex(9) + "@example.test",
+        "password": secrets.token_hex(18),
+    }
+    assert client.post("/api/auth/register", json=credentials).is_success
+    doc = wait(client, upload(client, raw).json()["id"])
+    assert doc["state"] == "ready" and doc["id"] in bucket.files
+    assert "37 days" in ask(client, doc).json()["sources"][0]["quote"]
+    path = "/api/contracts/" + doc["id"]
+    with TestClient(app, headers={"X-ContractIQ": "1"}) as other:
+        other.post("/api/auth/session")
+        assert other.get(path + "/file").status_code == 404
+        assert other.get("/api/history").json() == []
+        assert other.post("/api/auth/login", json=credentials).is_success
+        assert other.get(path + "/file").content == raw
+        assert other.get("/api/history").json()[0]["ids"] == [doc["id"]]
+        assert other.delete(path).is_success
+        assert not bucket.files
+        assert not other.get("/api/history").json()
+
+
+def test_expired_guest_cannot_recover_history(client, docs, monkeypatch):
+    from datetime import timedelta
+
+    import jwt
+
+    from backend import main
+    from backend.db import Session, User, now
+
+    monkeypatch.setattr(main, "HOSTED", True)
+    old = jwt.decode(client.cookies["ciq"], main.SECRET, algorithms=["HS256"])["sub"]
+    assert ask(client, docs[0]).is_success
+    with Session() as db:
+        db.get(User, old).created = now() - timedelta(days=8)
+        db.commit()
+    assert client.post("/api/auth/session").is_success
+    assert client.get("/api/history").json() == []
+    with Session() as db:
+        assert db.get(User, old) is None

@@ -87,6 +87,9 @@ def schedule(key):
 
 @lru_cache(maxsize=1)
 def examples():
+    cache = ROOT / "samples" / "minilm-index.json"
+    if ENCODER == "minilm" and cache.exists():
+        return json.loads(cache.read_text())
     output = []
     for i, item in enumerate(json.loads((ROOT / "samples/index.json").read_text()), 1):
         raw = (ROOT / "samples" / item["file"]).read_bytes()
@@ -113,8 +116,7 @@ def examples():
 
 
 def seed(db, owner):
-    for meta, rows in examples():
-        doc = Contract(owner=owner, **meta)
-        db.add(doc)
-        db.flush()
-        db.add_all([Chunk(doc=doc.id, **row) for row in rows])
+    examples_with_docs = [(Contract(owner=owner, **meta), rows) for meta, rows in examples()]
+    db.add_all([doc for doc, _ in examples_with_docs])
+    db.flush()
+    db.add_all([Chunk(doc=doc.id, **row) for doc, rows in examples_with_docs for row in rows])

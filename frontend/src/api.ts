@@ -41,6 +41,7 @@ export type User = {
   email: string | null;
   ai: boolean;
   demo: boolean;
+  hosted: boolean;
   temporary: boolean;
   limits: { mb: number; pages: number; scans: number; versions: number };
   encoder: string;
@@ -81,6 +82,10 @@ export async function api<T>(
     },
     body: data ? body : JSON.stringify(body),
   });
+  if (response.status === 401 && !path.startsWith("auth/")) {
+    window.location.reload();
+    throw new Error("Session expired. Reopening your workspace…");
+  }
   const r = await response.json().catch(() => null);
   if (!response.ok)
     throw new Error(

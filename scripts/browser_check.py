@@ -129,6 +129,7 @@ def main(video):
             "REDIS_URL": "",
             "S3_BUCKET": "",
             "SECURE_COOKIE": "0",
+            "HOSTED_WORKSPACE": "0",
             "OPENAI_API_KEY": "",
             "JWT_SECRET": "browser-test-use-only-disposable-key",
         }

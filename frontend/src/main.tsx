@@ -144,6 +144,7 @@ function App() {
     .map((id) => valid.find((d) => d.id === id)!)
     .filter(Boolean);
   const revision = useRef(0);
+  const afterSignup = useRef("");
   function report(err: unknown) {
     setError((err as Error).message || "Something went wrong.");
   }
@@ -273,6 +274,12 @@ function App() {
   function action(a: string, d?: Doc) {
     setMenu(false);
     setTarget(d);
+    afterSignup.current = "";
+    if (user?.hosted && !user.email && (a === "upload" || a === "version")) {
+      afterSignup.current = a;
+      setModal("register");
+      return;
+    }
     if (a === "open") show(d);
     else if (a === "retry" && d)
       api("contracts/" + d.id + "/retry", {})
@@ -298,6 +305,11 @@ function App() {
   }
   function saveUser(u: User) {
     setUser(u);
+    if (modal === "register" && afterSignup.current) {
+      setModal(afterSignup.current);
+      afterSignup.current = "";
+      return;
+    }
     setModal("");
     setReady(false);
     window.location.reload();
@@ -348,6 +360,11 @@ function App() {
             ))}
           </nav>
           <div className="row user-tools">
+            {user.hosted && !user.email && (
+              <button className="sign-in" onClick={() => action("login")}>
+                Sign in
+              </button>
+            )}
             <button
               className="icon"
               aria-label="Help"
@@ -726,7 +743,9 @@ function App() {
             <p>
               {user.temporary
                 ? "This history resets when the server sleeps. Export any answers you want to keep."
-                : "Reopen a question and review the sources used at the time."}
+                : user.hosted && !user.email
+                  ? "Guest history expires after seven days. Create an account to keep your latest 60 reviews."
+                  : "Reopen a question and review the sources used at the time."}
             </p>
             {!history.length ? (
               <div className="empty">
@@ -788,6 +807,8 @@ function App() {
             <AccountForm
               key={modal}
               signup={modal === "register"}
+              hosted={user.hosted}
+              forUpload={!!afterSignup.current}
               change={() => setModal(modal === "login" ? "register" : "login")}
               saved={saveUser}
             />
@@ -798,9 +819,11 @@ function App() {
           {modal === "help" && (
             <div className="stack">
               <p>
-                {user.temporary
-                  ? "Try the six fictional PDFs or upload a test document. Files and history reset when the server sleeps or restarts."
-                  : "Start with six fictional PDFs or upload your own. Guest access depends on this browser session. Create an account to keep access."}
+                {user.hosted
+                  ? "Explore six sample agreements as a guest. Sign in to upload PDFs and access your workspace from another device. Guest history expires after seven days."
+                  : user.temporary
+                    ? "Try the six fictional PDFs or upload a test document. Files and history reset when the server sleeps or restarts."
+                    : "Start with six fictional PDFs or upload your own. Guest access depends on this browser session. Create an account to keep access."}
               </p>
               <p>
                 <b>Ask</b> searches up to 12 current versions. Choose a single

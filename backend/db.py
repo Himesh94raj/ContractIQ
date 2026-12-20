@@ -36,7 +36,9 @@ PG = URL.startswith("postgresql")
 engine = create_engine(
     URL,
     pool_pre_ping=True,
-    connect_args={} if PG else {"check_same_thread": False, "timeout": 30},
+    connect_args={"connect_timeout": 12, "prepare_threshold": None}
+    if PG
+    else {"check_same_thread": False, "timeout": 30},
 )
 if not PG:
 

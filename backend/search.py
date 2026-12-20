@@ -12,7 +12,7 @@ import numpy as np
 from sqlalchemy import func, select, text
 
 from .db import PG, Chunk, Contract
-from .limits import DEMO
+from .limits import SMALL
 
 INFERENCE = Lock()
 MINI = "sentence-transformers/all-MiniLM-L6-v2"
@@ -151,7 +151,7 @@ def embed(texts, encoder=ENCODER):
     if encoder == "minilm":
         # lru_cache alone can load the model twice on simultaneous cold requests.
         with INFERENCE:
-            return [v.tolist() for v in model().embed(texts, batch_size=2 if DEMO else 16)]
+            return [v.tolist() for v in model().embed(texts, batch_size=2 if SMALL else 16)]
     vectors = []
     for t in texts:
         v = np.zeros(384)

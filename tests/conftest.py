@@ -16,6 +16,7 @@ os.environ["REDIS_URL"] = os.getenv("TEST_REDIS_URL", "")
 os.environ["S3_BUCKET"] = os.environ["OPENAI_API_KEY"] = ""
 os.environ["JWT_SECRET"] = "test-secret-for-disposable-accounts-only"
 os.environ["SECURE_COOKIE"] = "0"
+os.environ["HOSTED_WORKSPACE"] = "0"
 from backend.main import app, buckets  # noqa: E402
 
 

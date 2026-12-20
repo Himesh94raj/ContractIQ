@@ -48,7 +48,8 @@ def verify(output, refs):
             continue
         if normalized(item.quote) not in normalized(r["quote"]):
             continue
-        if any(n not in r["quote"] for n in re.findall(r"\d+(?:[.,]\d+)*", item.claim)):
+        numbers = r"\d+(?:[.,]\d+)*"
+        if not set(re.findall(numbers, item.claim)) <= set(re.findall(numbers, item.quote)):
             continue
         valid.append({**r, "claim": item.claim[:800]})
     return valid

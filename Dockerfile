@@ -14,10 +14,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /app/data /opt/contractiq-models \
     && chown -R appuser:appuser /app/data /opt/contractiq-models
 COPY backend/ backend/
-COPY samples/ samples/
+COPY --chown=appuser:appuser samples/ samples/
 COPY --from=web /web/dist/ frontend/dist/
 USER appuser
-RUN python -c "from backend.search import embed; assert len(embed(['contract test'])[0]) == 384"
+RUN python -c "import json; from backend.jobs import examples; from pathlib import Path; Path('samples/minilm-index.json').write_text(json.dumps(examples()))"
 ENV HF_HUB_OFFLINE=1
 EXPOSE 8000
 CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

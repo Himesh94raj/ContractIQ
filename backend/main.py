@@ -8,6 +8,7 @@ import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
+from threading import Lock
 from typing import Annotated
 from urllib.parse import quote
 
@@ -34,10 +35,14 @@ from .db import (
     setup,
     uid,
 )
-from .limits import DEMO, MAX_MB, MAX_PAGES, MAX_SCANS, MAX_VERSIONS
+from .limits import DEMO, HOSTED, MAX_MB, MAX_PAGES, MAX_SCANS, MAX_VERSIONS
 from .search import ENCODER, retrieve
 
 SECURE = os.getenv("SECURE_COOKIE") == "1"
+if HOSTED and (DEMO or not SECURE or not PG or not storage.BUCKET or not os.getenv("JWT_SECRET")):
+    raise RuntimeError(
+        "Hosted workspaces require secure cookies, signing key, PostgreSQL and a bucket."
+    )
 TEMPORARY = DEMO and not PG and not storage.BUCKET
 SECRET = secrets.token_urlsafe(48) if TEMPORARY else os.getenv("JWT_SECRET")
 if not SECRET:
@@ -108,7 +113,16 @@ async def protection(request, call_next):
     return r
 
 
+# Each scrypt operation needs 32 MiB. Bound concurrent memory on the free service.
+password_lock = Lock()
+
+
 def password(value, salt):
+    with password_lock:
+        return _derive_password(value, salt)
+
+
+def _derive_password(value, salt):
     return hashlib.scrypt(
         value.encode(),
         salt=bytes.fromhex(salt),
@@ -129,6 +143,8 @@ def current(req: Request, db: DB):
         )
         u = db.get(User, payload["sub"])
         if u and u.nonce == payload["nonce"]:
+            if HOSTED and not u.email and u.created < now() - timedelta(days=7):
+                return None
             return u
     except jwt.InvalidTokenError:
         pass
@@ -159,8 +175,9 @@ def profile(u):
     return dict(
         name=u.name,
         email=u.email,
-        ai=bool(os.getenv("OPENAI_API_KEY")) and not DEMO,
+        ai=bool(os.getenv("OPENAI_API_KEY")) and not (DEMO or HOSTED),
         demo=DEMO,
+        hosted=HOSTED,
         temporary=TEMPORARY,
         limits=dict(mb=MAX_MB, pages=MAX_PAGES, scans=MAX_SCANS, versions=MAX_VERSIONS),
         encoder=ENCODER,
@@ -173,6 +190,8 @@ def health():
         status="ok",
         database="postgres" if PG else "sqlite",
         encoder=ENCODER,
+        storage="object" if storage.BUCKET else "local",
+        accounts=not TEMPORARY,
         queue="celery" if jobs.BROKER else "local",
     )
 
@@ -182,6 +201,24 @@ def bootstrap(req: Request, resp: Response, db: DB):
     u = current(req, db)
     if not u:
         jobs.examples()  # Load the model before acquiring a database write lock.
+        if HOSTED:
+            # Guest sessions cannot upload. Spare any legacy workspace with files.
+            expired = (
+                select(User.id)
+                .where(
+                    User.email.is_(None),
+                    User.created < now() - timedelta(days=7),
+                    ~select(Contract.id)
+                    .where(Contract.owner == User.id, Contract.sample.is_(None))
+                    .exists(),
+                )
+                .limit(20)
+            )
+            db.execute(
+                delete(User)
+                .where(User.id.in_(expired), User.email.is_(None))
+                .execution_options(synchronize_session=False)
+            )
         u = User()
         db.add(u)
         db.flush()
@@ -292,6 +329,10 @@ def upload(
     expiry: str = Form(""),
     previous: str = Form(""),
 ):
+    if HOSTED and not u.email:
+        raise HTTPException(403, "Sign in to save a PDF to your workspace.")
+    if PG:
+        db.execute(select(User.id).where(User.id == u.id).with_for_update())
     old = owned(db, u, previous, True) if previous else None
     raw = file.file.read(MAX_MB * 1024**2 + 1)
     if len(raw) > MAX_MB * 1024**2:
@@ -359,8 +400,12 @@ def retry(key: str, db: DB, u: Auth):
 @app.get("/api/contracts/{key}/file")
 def file_response(key: str, db: DB, u: Auth):
     d = owned(db, u, key, True)
+    try:
+        content = storage.read(d)
+    except Exception:
+        raise HTTPException(503, "Unable to load the stored PDF. Retry shortly.") from None
     return Response(
-        storage.read(d),
+        content,
         media_type="application/pdf",
         headers={
             "Content-Disposition": "inline; filename*=UTF-8''" + quote(d.title + ".pdf", safe="")
@@ -392,7 +437,10 @@ def discard(key: str, db: DB, u: Auth):
     refs = select(ReviewSource.review).where(ReviewSource.doc == key)
     db.execute(delete(Review).where(Review.owner == u.id, Review.id.in_(refs)))
     if not d.sample:
-        storage.remove(key)
+        try:
+            storage.remove(key)
+        except Exception:
+            raise HTTPException(503, "Could not delete the file. Retry shortly.") from None
     db.delete(d)
     db.commit()
     return {"ok": True}
@@ -414,7 +462,7 @@ def ask(body: Question, db: DB, u: Auth):
         raise HTTPException(422, "Enter a question.")
     if body.summary and len(docs) != 1:
         raise HTTPException(422, "Select one PDF for an overview.")
-    if body.ai and (DEMO or not os.getenv("OPENAI_API_KEY")):
+    if body.ai and (DEMO or HOSTED or not os.getenv("OPENAI_API_KEY")):
         raise HTTPException(409, "AI synthesis is disabled.")
     data = respond(db, u.id, docs, q, body.ai, body.summary)
     data["ids"] = [d.id for d in docs]
@@ -427,6 +475,15 @@ def ask(body: Question, db: DB, u: Auth):
     db.add(r)
     db.flush()
     db.add_all([ReviewSource(doc=d.id, review=r.id) for d in docs])
+    if HOSTED:
+        earlier = (
+            select(Review.id).where(Review.owner == u.id).order_by(Review.created.desc()).offset(60)
+        )
+        db.execute(
+            delete(Review)
+            .where(Review.id.in_(earlier))
+            .execution_options(synchronize_session=False)
+        )
     db.commit()
     return review_info(r)
 

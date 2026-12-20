@@ -1495,3 +1495,23 @@ input[type="checkbox"] {
     scroll-behavior: auto !important;
   }
 }
+
+.sign-in {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 580;
+  white-space: nowrap;
+  padding: 7px 9px;
+  border-radius: 8px;
+}
+.sign-in:hover {
+  background: #efefff;
+}
+@media (max-width: 860px) {
+  .user-tools:has(.sign-in) {
+    gap: 3px;
+  }
+  .user-tools:has(.sign-in) > .icon {
+    display: none;
+  }
+}
